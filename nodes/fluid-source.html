@@ -1,0 +1,108 @@
+<!-- Fluid Source Node Configuration -->
+<script type="text/javascript">
+    RED.nodes.registerType('fluid-source', {
+        category: 'process simulator',
+        color: '#90EE90',
+        defaults: {
+            name: {value: ""},
+            tag: {value: "", required: true},
+            flowRate: {value: 100, required: true, validate: RED.validators.number()},
+            pressure: {value: 1500, required: true, validate: RED.validators.number()},
+            temperature: {value: 120, required: true, validate: RED.validators.number()}
+        },
+        inputs: 1,
+        outputs: 1,
+        icon: "fluid.svg",
+        label: function() {
+            return this.name || this.tag || "Fluid Source";
+        },
+        labelStyle: function() {
+            return this.name ? "node_label_italic" : "";
+        }
+    });
+</script>
+
+<script type="text/html" data-template-name="fluid-source">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name" placeholder="Name (optional)">
+    </div>
+    <div class="form-row">
+        <label for="node-input-tag"><i class="fa fa-tag"></i> Tag</label>
+        <input type="text" id="node-input-tag" placeholder="Well-1">
+        <span style="margin-left: 10px; color: #666;">Unique identifier</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-flowRate"><i class="fa fa-tint"></i> Flow Rate</label>
+        <input type="number" id="node-input-flowRate" placeholder="100" step="0.1">
+        <span style="margin-left: 10px; color: #666;">bbl/d</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-pressure"><i class="fa fa-dashboard"></i> Pressure</label>
+        <input type="number" id="node-input-pressure" placeholder="1500" step="1">
+        <span style="margin-left: 10px; color: #666;">PSI</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-temperature"><i class="fa fa-thermometer-half"></i> Temperature</label>
+        <input type="number" id="node-input-temperature" placeholder="120" step="1">
+        <span style="margin-left: 10px; color: #666;">°F</span>
+    </div>
+</script>
+
+<script type="text/html" data-help-name="fluid-source">
+    <p>Generates fluid with defined pressure, flow rate, and temperature properties.</p>
+    
+    <h3>Configuration</h3>
+    <dl class="message-properties">
+        <dt>Tag</dt>
+        <dd>Unique identifier for this source (e.g., "Well-1", "Source-A")</dd>
+        <dt>Flow Rate</dt>
+        <dd>Fluid production rate in barrels per day (bbl/d)</dd>
+        <dt>Pressure</dt>
+        <dd>Wellhead or source pressure in PSI</dd>
+        <dt>Temperature</dt>
+        <dd>Fluid temperature in degrees Fahrenheit (°F)</dd>
+    </dl>
+
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Must be "tick" from Simulation Clock</dd>
+        <dt>payload.timestamp <span class="property-type">number</span></dt>
+        <dd>Timestamp from the clock</dd>
+    </dl>
+
+    <h3>Outputs</h3>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Set to "state"</dd>
+        <dt>payload.timestamp <span class="property-type">number</span></dt>
+        <dd>Current simulation timestamp</dd>
+        <dt>payload.pressure <span class="property-type">number</span></dt>
+        <dd>Source pressure in PSI</dd>
+        <dt>payload.flowRate <span class="property-type">number</span></dt>
+        <dd>Flow rate in bbl/d</dd>
+        <dt>payload.temperature <span class="property-type">number</span></dt>
+        <dd>Temperature in °F</dd>
+        <dt>payload.sourceId <span class="property-type">string</span></dt>
+        <dd>Node ID</dd>
+        <dt>payload.sourceTag <span class="property-type">string</span></dt>
+        <dd>Configured tag name</dd>
+    </dl>
+
+    <h3>Details</h3>
+    <p>The Fluid Source node represents a well, pump, or other fluid generation point in the process.
+    It receives tick messages from the Simulation Clock and outputs state messages containing the
+    current fluid properties.</p>
+    
+    <p>In this simplified version, the source operates in constant pressure mode, providing a fixed
+    pressure and flow rate. Future versions will support backpressure calculations and variable flow.</p>
+
+    <h3>Example Flow</h3>
+    <p>Connect a Simulation Clock to this node's input, then connect this node's output to downstream
+    process components like pipes, valves, or destinations.</p>
+    
+    <pre>
+[Sim Clock] → [Fluid Source] → [Destination]
+    </pre>
+</script>

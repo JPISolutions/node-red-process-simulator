@@ -1,0 +1,116 @@
+<!-- Destination Node Configuration -->
+<script type="text/javascript">
+    RED.nodes.registerType('destination', {
+        category: 'process simulator',
+        color: '#FFB6C1',
+        defaults: {
+            name: {value: ""},
+            tag: {value: "", required: true},
+            backpressure: {value: 100, required: true, validate: RED.validators.number()},
+            type: {value: "pipeline"}
+        },
+        inputs: 1,
+        outputs: 1,
+        icon: "arrow-in.svg",
+        label: function() {
+            return this.name || this.tag || "Destination";
+        },
+        labelStyle: function() {
+            return this.name ? "node_label_italic" : "";
+        }
+    });
+</script>
+
+<script type="text/html" data-template-name="destination">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name" placeholder="Name (optional)">
+    </div>
+    <div class="form-row">
+        <label for="node-input-tag"><i class="fa fa-tag"></i> Tag</label>
+        <input type="text" id="node-input-tag" placeholder="Pipeline-1">
+        <span style="margin-left: 10px; color: #666;">Unique identifier</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-backpressure"><i class="fa fa-dashboard"></i> Backpressure</label>
+        <input type="number" id="node-input-backpressure" placeholder="100" step="1">
+        <span style="margin-left: 10px; color: #666;">PSI</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-type"><i class="fa fa-list"></i> Type</label>
+        <select id="node-input-type">
+            <option value="pipeline">Pipeline</option>
+            <option value="flare">Flare</option>
+            <option value="sales">Sales</option>
+            <option value="storage">Storage</option>
+        </select>
+    </div>
+</script>
+
+<script type="text/html" data-help-name="destination">
+    <p>Acts as a fluid sink with configurable backpressure. Accepts fluid from upstream sources and tracks total volume received.</p>
+    
+    <h3>Configuration</h3>
+    <dl class="message-properties">
+        <dt>Tag</dt>
+        <dd>Unique identifier for this destination (e.g., "Pipeline-1", "Sales-Line")</dd>
+        <dt>Backpressure</dt>
+        <dd>Downstream pressure in PSI (for future backpressure calculations)</dd>
+        <dt>Type</dt>
+        <dd>Destination type: Pipeline, Flare, Sales, or Storage</dd>
+    </dl>
+
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Must be "state" from upstream component</dd>
+        <dt>payload.pressure <span class="property-type">number</span></dt>
+        <dd>Incoming pressure in PSI</dd>
+        <dt>payload.flowRate <span class="property-type">number</span></dt>
+        <dd>Incoming flow rate in bbl/d</dd>
+        <dt>payload.temperature <span class="property-type">number</span></dt>
+        <dd>Incoming temperature in °F</dd>
+        <dt>payload.timestamp <span class="property-type">number</span></dt>
+        <dd>Simulation timestamp</dd>
+    </dl>
+
+    <h3>Outputs</h3>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Set to "acceptance"</dd>
+        <dt>payload.accepted <span class="property-type">boolean</span></dt>
+        <dd>Always true (fluid accepted)</dd>
+        <dt>payload.backpressure <span class="property-type">number</span></dt>
+        <dd>Configured backpressure in PSI</dd>
+        <dt>payload.totalVolume <span class="property-type">number</span></dt>
+        <dd>Cumulative volume received in barrels</dd>
+        <dt>payload.destinationTag <span class="property-type">string</span></dt>
+        <dd>Configured tag name</dd>
+    </dl>
+
+    <h3>Details</h3>
+    <p>The Destination node represents the endpoint of a process flow - a pipeline, sales line, flare,
+    or storage facility. It accepts all incoming fluid and tracks the total volume received over time.</p>
+    
+    <p>The node displays the current flow rate and pressure in its status indicator. The output message
+    can be used for monitoring or data logging purposes.</p>
+    
+    <p>In this simplified version, the destination has unlimited capacity and accepts all fluid. Future
+    versions will implement flow restrictions and backpressure effects on upstream components.</p>
+
+    <h3>Example Flow</h3>
+    <p>Connect upstream process components to this node to complete a simulation flow:</p>
+    
+    <pre>
+[Sim Clock] → [Fluid Source] → [Destination]
+                                      ↓
+                                [Debug/Dashboard]
+    </pre>
+    
+    <h3>Volume Calculation</h3>
+    <p>The node calculates accumulated volume using the formula:</p>
+    <pre>
+Volume (bbl) = Flow Rate (bbl/d) × Time (days)
+    </pre>
+    <p>The calculation updates with each incoming state message based on the time delta between messages.</p>
+</script>

@@ -1,0 +1,191 @@
+<!-- Valve Node Configuration -->
+<script type="text/javascript">
+    RED.nodes.registerType('valve', {
+        category: 'process simulator',
+        color: '#FFA500',
+        defaults: {
+            name: {value: ""},
+            tag: {value: "", required: true},
+            size: {value: 4, required: true, validate: RED.validators.number()},
+            cv: {value: 50, required: true, validate: RED.validators.number()},
+            valveType: {value: "control"},
+            initialPosition: {value: 0, required: true, validate: RED.validators.number()}
+        },
+        inputs: 1,
+        outputs: 1,
+        icon: "valve.svg",
+        label: function() {
+            return this.name || this.tag || "Valve";
+        },
+        labelStyle: function() {
+            return this.name ? "node_label_italic" : "";
+        }
+    });
+</script>
+
+<script type="text/html" data-template-name="valve">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name" placeholder="Name (optional)">
+    </div>
+    <div class="form-row">
+        <label for="node-input-tag"><i class="fa fa-tag"></i> Tag</label>
+        <input type="text" id="node-input-tag" placeholder="FV-101">
+        <span style="margin-left: 10px; color: #666;">Unique identifier</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-size"><i class="fa fa-circle-o"></i> Size</label>
+        <input type="number" id="node-input-size" placeholder="4" step="0.5" min="0.5">
+        <span style="margin-left: 10px; color: #666;">inches</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-cv"><i class="fa fa-tachometer"></i> Cv</label>
+        <input type="number" id="node-input-cv" placeholder="50" step="1" min="1">
+        <span style="margin-left: 10px; color: #666;">Flow coefficient</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-valveType"><i class="fa fa-list"></i> Type</label>
+        <select id="node-input-valveType">
+            <option value="control">Control Valve</option>
+            <option value="onoff">On/Off Valve</option>
+        </select>
+    </div>
+    <div class="form-row">
+        <label for="node-input-initialPosition"><i class="fa fa-sliders"></i> Initial Position</label>
+        <input type="number" id="node-input-initialPosition" placeholder="0" step="1" min="0" max="100">
+        <span style="margin-left: 10px; color: #666;">% (0-100)</span>
+    </div>
+</script>
+
+<script type="text/html" data-help-name="valve">
+    <p>Simulates a control valve with adjustable position that restricts flow.</p>
+    
+    <h3>Configuration</h3>
+    <dl class="message-properties">
+        <dt>Tag</dt>
+        <dd>Unique identifier for this valve (e.g., "FV-101", "Choke-1")</dd>
+        <dt>Size</dt>
+        <dd>Valve size in inches (typical: 1-12 inches)</dd>
+        <dt>Cv</dt>
+        <dd>Flow coefficient - higher values allow more flow (typical: 10-200)</dd>
+        <dt>Type</dt>
+        <dd>
+            <ul>
+                <li><strong>Control Valve</strong>: Proportional control (0-100%)</li>
+                <li><strong>On/Off Valve</strong>: Binary operation (>50% = open, ≤50% = closed)</li>
+            </ul>
+        </dd>
+        <dt>Initial Position</dt>
+        <dd>Starting valve position 0-100% (0 = closed, 100 = fully open)</dd>
+    </dl>
+
+    <h3>Inputs</h3>
+    <p>The valve accepts two types of input messages:</p>
+    
+    <h4>1. State Messages (from upstream components)</h4>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Must be "state"</dd>
+        <dt>payload.pressure <span class="property-type">number</span></dt>
+        <dd>Upstream pressure in PSI</dd>
+        <dt>payload.flowRate <span class="property-type">number</span></dt>
+        <dd>Upstream flow rate in bbl/d</dd>
+    </dl>
+    
+    <h4>2. Position Commands (from PLC/manual control)</h4>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Must be "position" or "command"</dd>
+        <dt>payload <span class="property-type">number</span></dt>
+        <dd>Desired valve position 0-100%</dd>
+    </dl>
+
+    <h3>Outputs</h3>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Set to "state"</dd>
+        <dt>payload.pressure <span class="property-type">number</span></dt>
+        <dd>Downstream pressure in PSI</dd>
+        <dt>payload.flowRate <span class="property-type">number</span></dt>
+        <dd>Restricted flow rate in bbl/d</dd>
+        <dt>payload.valvePosition <span class="property-type">number</span></dt>
+        <dd>Current valve position 0-100%</dd>
+        <dt>payload.pressureDrop <span class="property-type">number</span></dt>
+        <dd>Pressure drop across valve in PSI</dd>
+        <dt>payload.valveTag <span class="property-type">string</span></dt>
+        <dd>This valve's tag name</dd>
+    </dl>
+
+    <h3>Details</h3>
+    <p>The Valve node simulates flow control through position adjustment. It can be controlled
+    manually by injecting position commands, or automatically by connecting to a PLC output via
+    Modbus or OPC-UA nodes.</p>
+    
+    <p>The valve restricts flow based on its position:</p>
+    <ul>
+        <li><strong>0% (Closed)</strong>: No flow, full upstream pressure maintained</li>
+        <li><strong>1-99% (Partial)</strong>: Flow reduced proportionally, pressure drop increases</li>
+        <li><strong>100% (Open)</strong>: Full flow, minimal pressure drop (~2%)</li>
+    </ul>
+    
+    <p>The node status shows the current position and resulting flow/pressure. Status color indicates:</p>
+    <ul>
+        <li><strong>Green</strong>: >90% open (minimal restriction)</li>
+        <li><strong>Yellow</strong>: 10-90% open (partial restriction)</li>
+        <li><strong>Red</strong>: <10% open (nearly closed)</li>
+    </ul>
+
+    <h3>Control Examples</h3>
+    
+    <h4>Manual Control with Inject Node</h4>
+    <pre>
+[Inject: 50] → [Valve]
+  topic: "position"
+  payload: 50
+    </pre>
+    
+    <h4>PLC Control via Modbus</h4>
+    <pre>
+[Modbus Read] → [Function: Scale] → [Valve]
+                  msg.topic = "position"
+                  msg.payload = scaled value
+    </pre>
+    
+    <h4>Complete Flow</h4>
+    <pre>
+[Sim Clock] → [Source] → [Valve] → [Destination]
+                           ↑
+                    [Position Control]
+    </pre>
+
+    <h3>Physics Model</h3>
+    <p>Simplified valve equation:</p>
+    <pre>
+Q_actual = Q_upstream × (Position / 100)
+
+ΔP = f(Position) × P_upstream
+
+Where:
+  Q = Flow rate (bbl/d)
+  ΔP = Pressure drop (PSI)
+  Position = Valve opening (0-100%)
+    </pre>
+
+    <h3>Typical Applications</h3>
+    <ul>
+        <li><strong>Production choke</strong>: Control well flow rate</li>
+        <li><strong>Level control</strong>: Regulate vessel outlet flow</li>
+        <li><strong>Pressure control</strong>: Maintain downstream pressure</li>
+        <li><strong>Flow splitting</strong>: Distribute flow between multiple paths</li>
+    </ul>
+    
+    <h3>Testing Tips</h3>
+    <ol>
+        <li>Start with valve at 0% (closed)</li>
+        <li>Deploy and verify no flow</li>
+        <li>Inject position command: 50%</li>
+        <li>Observe flow reduction in status</li>
+        <li>Inject position command: 100%</li>
+        <li>Verify full flow restored</li>
+    </ol>
+</script>

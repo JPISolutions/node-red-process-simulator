@@ -1,0 +1,147 @@
+<!-- Pipe Node Configuration -->
+<script type="text/javascript">
+    RED.nodes.registerType('pipe', {
+        category: 'process simulator',
+        color: '#87CEEB',
+        defaults: {
+            name: {value: ""},
+            tag: {value: "", required: true},
+            diameter: {value: 4, required: true, validate: RED.validators.number()},
+            length: {value: 1000, required: true, validate: RED.validators.number()},
+            roughness: {value: 0.0018, required: true, validate: RED.validators.number()}
+        },
+        inputs: 1,
+        outputs: 1,
+        icon: "bridge.svg",
+        label: function() {
+            return this.name || this.tag || "Pipe";
+        },
+        labelStyle: function() {
+            return this.name ? "node_label_italic" : "";
+        }
+    });
+</script>
+
+<script type="text/html" data-template-name="pipe">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name" placeholder="Name (optional)">
+    </div>
+    <div class="form-row">
+        <label for="node-input-tag"><i class="fa fa-tag"></i> Tag</label>
+        <input type="text" id="node-input-tag" placeholder="Pipe-1">
+        <span style="margin-left: 10px; color: #666;">Unique identifier</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-diameter"><i class="fa fa-circle-o"></i> Diameter</label>
+        <input type="number" id="node-input-diameter" placeholder="4" step="0.1" min="0.5">
+        <span style="margin-left: 10px; color: #666;">inches</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-length"><i class="fa fa-arrows-h"></i> Length</label>
+        <input type="number" id="node-input-length" placeholder="1000" step="1" min="1">
+        <span style="margin-left: 10px; color: #666;">feet</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-roughness"><i class="fa fa-cog"></i> Roughness</label>
+        <input type="number" id="node-input-roughness" placeholder="0.0018" step="0.0001" min="0.0001">
+        <span style="margin-left: 10px; color: #666;">coefficient (0.0018 = steel)</span>
+    </div>
+</script>
+
+<script type="text/html" data-help-name="pipe">
+    <p>Simulates fluid transport through a pipe with pressure drop due to friction.</p>
+    
+    <h3>Configuration</h3>
+    <dl class="message-properties">
+        <dt>Tag</dt>
+        <dd>Unique identifier for this pipe (e.g., "Pipe-1", "Flowline-A")</dd>
+        <dt>Diameter</dt>
+        <dd>Internal pipe diameter in inches (typical: 2-12 inches)</dd>
+        <dt>Length</dt>
+        <dd>Pipe length in feet</dd>
+        <dt>Roughness</dt>
+        <dd>Pipe roughness coefficient (dimensionless). Typical values:
+            <ul>
+                <li>0.0018 - Steel pipe (default)</li>
+                <li>0.0015 - Smooth steel</li>
+                <li>0.0050 - Rusty steel</li>
+                <li>0.0001 - PVC/plastic</li>
+            </ul>
+        </dd>
+    </dl>
+
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Must be "state" from upstream component</dd>
+        <dt>payload.pressure <span class="property-type">number</span></dt>
+        <dd>Upstream pressure in PSI</dd>
+        <dt>payload.flowRate <span class="property-type">number</span></dt>
+        <dd>Flow rate in bbl/d</dd>
+        <dt>payload.temperature <span class="property-type">number</span></dt>
+        <dd>Temperature in °F</dd>
+    </dl>
+
+    <h3>Outputs</h3>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Set to "state"</dd>
+        <dt>payload.pressure <span class="property-type">number</span></dt>
+        <dd>Downstream pressure (upstream - pressure drop) in PSI</dd>
+        <dt>payload.flowRate <span class="property-type">number</span></dt>
+        <dd>Flow rate in bbl/d (unchanged)</dd>
+        <dt>payload.temperature <span class="property-type">number</span></dt>
+        <dd>Temperature in °F (unchanged)</dd>
+        <dt>payload.pressureDrop <span class="property-type">number</span></dt>
+        <dd>Calculated pressure drop in PSI</dd>
+        <dt>payload.pipeTag <span class="property-type">string</span></dt>
+        <dd>This pipe's tag name</dd>
+    </dl>
+
+    <h3>Details</h3>
+    <p>The Pipe node simulates fluid transport with frictional pressure loss. It uses a simplified
+    Darcy-Weisbach equation to calculate pressure drop based on flow rate, pipe geometry, and
+    surface roughness.</p>
+    
+    <p>The pressure drop increases with:</p>
+    <ul>
+        <li>Higher flow rates (quadratic relationship)</li>
+        <li>Longer pipe length (linear relationship)</li>
+        <li>Smaller diameter (inverse relationship)</li>
+        <li>Rougher pipe surface</li>
+    </ul>
+    
+    <p>The node status displays the upstream and downstream pressures along with the calculated
+    pressure drop. If downstream pressure reaches zero, the status turns red indicating
+    insufficient pressure to overcome friction.</p>
+
+    <h3>Physics Model</h3>
+    <p>Simplified Darcy-Weisbach equation:</p>
+    <pre>
+ΔP = f × (L/D) × (ρ × v²/2)
+
+Where:
+  ΔP = Pressure drop (PSI)
+  f  = Friction factor
+  L  = Pipe length (ft)
+  D  = Pipe diameter (ft)
+  ρ  = Fluid density (lbm/ft³, assumed 50)
+  v  = Fluid velocity (ft/s)
+    </pre>
+
+    <h3>Example Flow</h3>
+    <p>Insert between source and destination to add realistic pressure losses:</p>
+    <pre>
+[Sim Clock] → [Source] → [Pipe] → [Destination]
+                           ↓
+                      [Debug: See ΔP]
+    </pre>
+    
+    <h3>Typical Configurations</h3>
+    <ul>
+        <li><strong>Short flowline</strong>: 4" diameter, 500 ft, 0.0018 roughness</li>
+        <li><strong>Long pipeline</strong>: 6" diameter, 5000 ft, 0.0018 roughness</li>
+        <li><strong>Gathering line</strong>: 3" diameter, 2000 ft, 0.0050 roughness (rusty)</li>
+    </ul>
+</script>

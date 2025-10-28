@@ -1,0 +1,188 @@
+<!-- Vessel Node Configuration -->
+<script type="text/javascript">
+    RED.nodes.registerType('vessel', {
+        category: 'process simulator',
+        color: '#9370DB',
+        defaults: {
+            name: {value: ""},
+            tag: {value: "", required: true},
+            volume: {value: 100, required: true, validate: RED.validators.number()},
+            height: {value: 10, required: true, validate: RED.validators.number()},
+            operatingPressure: {value: 100, required: true, validate: RED.validators.number()},
+            initialOilLevel: {value: 50, required: true, validate: RED.validators.number()},
+            initialWaterLevel: {value: 30, required: true, validate: RED.validators.number()}
+        },
+        inputs: 1,
+        outputs: 3,
+        outputLabels: ["gas outlet", "oil outlet", "water outlet"],
+        icon: "fluid.svg",
+        label: function() {
+            return this.name || this.tag || "Vessel";
+        },
+        labelStyle: function() {
+            return this.name ? "node_label_italic" : "";
+        }
+    });
+</script>
+
+<script type="text/html" data-template-name="vessel">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name" placeholder="Name (optional)">
+    </div>
+    <div class="form-row">
+        <label for="node-input-tag"><i class="fa fa-tag"></i> Tag</label>
+        <input type="text" id="node-input-tag" placeholder="V-101">
+        <span style="margin-left: 10px; color: #666;">Unique identifier</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-volume"><i class="fa fa-database"></i> Volume</label>
+        <input type="number" id="node-input-volume" placeholder="100" step="1" min="1">
+        <span style="margin-left: 10px; color: #666;">barrels</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-height"><i class="fa fa-arrows-v"></i> Height</label>
+        <input type="number" id="node-input-height" placeholder="10" step="0.5" min="1">
+        <span style="margin-left: 10px; color: #666;">feet</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-operatingPressure"><i class="fa fa-dashboard"></i> Operating Pressure</label>
+        <input type="number" id="node-input-operatingPressure" placeholder="100" step="1" min="0">
+        <span style="margin-left: 10px; color: #666;">PSI</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-initialOilLevel"><i class="fa fa-tint"></i> Initial Oil Level</label>
+        <input type="number" id="node-input-initialOilLevel" placeholder="50" step="1" min="0" max="100">
+        <span style="margin-left: 10px; color: #666;">% (0-100)</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-initialWaterLevel"><i class="fa fa-tint"></i> Initial Water Level</label>
+        <input type="number" id="node-input-initialWaterLevel" placeholder="30" step="1" min="0" max="100">
+        <span style="margin-left: 10px; color: #666;">% (0-100)</span>
+    </div>
+</script>
+
+<script type="text/html" data-help-name="vessel">
+    <p>Simulates a separator vessel with phase separation and level accumulation.</p>
+    
+    <h3>Configuration</h3>
+    <dl class="message-properties">
+        <dt>Tag</dt>
+        <dd>Unique identifier for this vessel (e.g., "V-101", "Separator-1")</dd>
+        <dt>Volume</dt>
+        <dd>Total vessel capacity in barrels</dd>
+        <dt>Height</dt>
+        <dd>Vessel height in feet (used for level calculations)</dd>
+        <dt>Operating Pressure</dt>
+        <dd>Base operating pressure in PSI (before hydrostatic head)</dd>
+        <dt>Initial Oil Level</dt>
+        <dd>Starting oil level as percentage of vessel volume (0-100%)</dd>
+        <dt>Initial Water Level</dt>
+        <dd>Starting water level as percentage of vessel volume (0-100%)</dd>
+    </dl>
+
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Must be "state" from upstream component</dd>
+        <dt>payload.pressure <span class="property-type">number</span></dt>
+        <dd>Inlet pressure in PSI</dd>
+        <dt>payload.flowRate <span class="property-type">number</span></dt>
+        <dd>Inlet flow rate in bbl/d</dd>
+        <dt>payload.temperature <span class="property-type">number</span></dt>
+        <dd>Inlet temperature in °F</dd>
+    </dl>
+
+    <h3>Outputs</h3>
+    <p>The vessel has three outputs for each phase:</p>
+    
+    <h4>Output 1: Gas Outlet</h4>
+    <dl class="message-properties">
+        <dt>payload.phase <span class="property-type">string</span></dt>
+        <dd>"gas"</dd>
+        <dt>payload.pressure <span class="property-type">number</span></dt>
+        <dd>Vessel pressure in PSI</dd>
+        <dt>payload.flowRate <span class="property-type">number</span></dt>
+        <dd>Gas flow rate in Mscf/d (simplified to 0 for now)</dd>
+    </dl>
+    
+    <h4>Output 2: Oil Outlet</h4>
+    <dl class="message-properties">
+        <dt>payload.phase <span class="property-type">string</span></dt>
+        <dd>"oil"</dd>
+        <dt>payload.pressure <span class="property-type">number</span></dt>
+        <dd>Vessel pressure in PSI</dd>
+        <dt>payload.flowRate <span class="property-type">number</span></dt>
+        <dd>Oil flow rate in bbl/d</dd>
+        <dt>payload.level <span class="property-type">number</span></dt>
+        <dd>Current oil level (0-100%)</dd>
+    </dl>
+    
+    <h4>Output 3: Water Outlet</h4>
+    <dl class="message-properties">
+        <dt>payload.phase <span class="property-type">string</span></dt>
+        <dd>"water"</dd>
+        <dt>payload.pressure <span class="property-type">number</span></dt>
+        <dd>Vessel pressure in PSI</dd>
+        <dt>payload.flowRate <span class="property-type">number</span></dt>
+        <dd>Water flow rate in bbl/d (simplified to 0 for now)</dd>
+        <dt>payload.level <span class="property-type">number</span></dt>
+        <dd>Current water level (0-100%)</dd>
+    </dl>
+
+    <h3>Details</h3>
+    <p>The Vessel node simulates a separator tank that accumulates fluid and separates it into
+    oil, water, and gas phases. The vessel tracks liquid levels over time based on inlet and
+    outlet flow rates.</p>
+    
+    <p><strong>Level Accumulation:</strong></p>
+    <ul>
+        <li>Inlet flow increases liquid level</li>
+        <li>Outlet flow decreases liquid level</li>
+        <li>Level = (Volume / Capacity) × 100%</li>
+    </ul>
+    
+    <p><strong>Pressure Calculation:</strong></p>
+    <ul>
+        <li>Base pressure = Operating Pressure</li>
+        <li>Hydrostatic head = Liquid Height × 0.433 PSI/ft</li>
+        <li>Total pressure = Base + Hydrostatic</li>
+    </ul>
+    
+    <p>The node status displays current oil and water levels along with vessel pressure.
+    Status color indicates oil level:</p>
+    <ul>
+        <li><strong>Green</strong>: Oil level <60% (normal)</li>
+        <li><strong>Yellow</strong>: Oil level 60-80% (caution)</li>
+        <li><strong>Red</strong>: Oil level >80% (high)</li>
+    </ul>
+
+    <h3>Simplified Model</h3>
+    <p>This version uses simplified physics:</p>
+    <ul>
+        <li>Single-phase inlet (treated as oil)</li>
+        <li>Constant outlet flow rate (50 bbl/d)</li>
+        <li>No gas or water separation yet</li>
+        <li>Basic level accumulation</li>
+    </ul>
+    <p>Future versions will add multi-phase separation, variable outlet flows controlled by
+    downstream valves, and more realistic phase behavior.</p>
+
+    <h3>Example Flow</h3>
+    <pre>
+[Clock] → [Source] → [Vessel] ─┬→ [Gas Out] → [Destination]
+                                ├→ [Oil Out] → [Destination]
+                                └→ [Water Out] → [Destination]
+    </pre>
+    
+    <h3>Typical Configurations</h3>
+    <ul>
+        <li><strong>Small separator</strong>: 50 bbl, 8 ft height, 50 PSI</li>
+        <li><strong>Production separator</strong>: 100 bbl, 10 ft height, 100 PSI</li>
+        <li><strong>Large separator</strong>: 200 bbl, 12 ft height, 150 PSI</li>
+    </ul>
+    
+    <h3>Monitoring</h3>
+    <p>Connect Level Transmitter (LT) nodes to the oil and water outlets to monitor levels
+    and send values to your PLC for level control logic.</p>
+</script>

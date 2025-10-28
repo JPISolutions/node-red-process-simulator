@@ -1,0 +1,90 @@
+<!-- Simulation Clock Node Configuration -->
+<script type="text/javascript">
+    RED.nodes.registerType('simulation-clock', {
+        category: 'process simulator',
+        color: '#D3D3D3',
+        defaults: {
+            name: {value: ""},
+            rate: {value: 1, required: true, validate: RED.validators.number()},
+            enabled: {value: true}
+        },
+        inputs: 1,
+        outputs: 1,
+        icon: "timer.svg",
+        label: function() {
+            return this.name || `Sim Clock ${this.rate}Hz`;
+        },
+        labelStyle: function() {
+            return this.name ? "node_label_italic" : "";
+        }
+    });
+</script>
+
+<script type="text/html" data-template-name="simulation-clock">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name" placeholder="Simulation Clock">
+    </div>
+    <div class="form-row">
+        <label for="node-input-rate"><i class="fa fa-clock-o"></i> Rate (Hz)</label>
+        <input type="number" id="node-input-rate" min="1" max="10" step="1" placeholder="1">
+        <span style="margin-left: 10px; color: #666;">1-10 Hz</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-enabled"><i class="fa fa-play"></i> Enabled</label>
+        <input type="checkbox" id="node-input-enabled" style="display: inline-block; width: auto; vertical-align: top;">
+        <span style="margin-left: 10px; color: #666;">Start on deploy</span>
+    </div>
+</script>
+
+<script type="text/html" data-help-name="simulation-clock">
+    <p>Generates periodic tick messages to drive the process simulation.</p>
+    
+    <h3>Configuration</h3>
+    <dl class="message-properties">
+        <dt>Rate (Hz)</dt>
+        <dd>Update frequency from 1 to 10 Hz. Higher rates provide smoother simulation but use more CPU.</dd>
+        <dt>Enabled</dt>
+        <dd>Whether the clock starts automatically on deploy. Can be controlled via input messages.</dd>
+    </dl>
+
+    <h3>Outputs</h3>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Set to "tick"</dd>
+        <dt>payload.timestamp <span class="property-type">number</span></dt>
+        <dd>Current timestamp in milliseconds</dd>
+        <dt>payload.rate <span class="property-type">number</span></dt>
+        <dd>Clock rate in Hz</dd>
+    </dl>
+
+    <h3>Inputs</h3>
+    <p>Send control messages to start/stop the clock:</p>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Set to "control"</dd>
+        <dt>payload <span class="property-type">string | boolean</span></dt>
+        <dd>"start" or true to start, "stop" or false to stop, "toggle" to toggle state</dd>
+    </dl>
+
+    <h3>Details</h3>
+    <p>The Simulation Clock is the heartbeat of the process simulator. It generates periodic tick messages
+    that trigger all connected process nodes to update their state. Connect this node to Fluid Source nodes
+    to begin a simulation.</p>
+    
+    <p>The clock can be controlled dynamically by sending messages with topic "control" and payload
+    "start", "stop", or "toggle".</p>
+
+    <h3>Example</h3>
+    <pre>
+// Start the clock
+msg.topic = "control";
+msg.payload = "start";
+return msg;
+
+// Stop the clock
+msg.topic = "control";
+msg.payload = "stop";
+return msg;
+    </pre>
+</script>

@@ -1,0 +1,190 @@
+[
+    {
+        "id": "valve-example-flow",
+        "type": "tab",
+        "label": "Well with Valve Control",
+        "disabled": false,
+        "info": "Process simulation with valve control: Clock → Source → Pipe → Valve → Destination\n\nThis example demonstrates:\n1. Simulation Clock generates tick messages at 1 Hz\n2. Fluid Source produces 100 bbl/d at 1500 PSI\n3. Pipe adds pressure drop (1000 ft, 4\" diameter)\n4. Valve controls flow (adjustable position)\n5. Destination accepts the fluid\n\nTo use:\n1. Import this flow into Node-RED\n2. Deploy the flow\n3. Use the inject nodes to control valve position\n4. Watch pressure and flow change in node status"
+    },
+    {
+        "id": "sim-clock-2",
+        "type": "simulation-clock",
+        "z": "valve-example-flow",
+        "name": "1 Hz Clock",
+        "rate": 1,
+        "enabled": true,
+        "x": 130,
+        "y": 100,
+        "wires": [
+            ["fluid-source-2"]
+        ]
+    },
+    {
+        "id": "fluid-source-2",
+        "type": "fluid-source",
+        "z": "valve-example-flow",
+        "name": "Well-1",
+        "tag": "Well-1",
+        "flowRate": 100,
+        "pressure": 1500,
+        "temperature": 120,
+        "x": 280,
+        "y": 100,
+        "wires": [
+            ["pipe-1"]
+        ]
+    },
+    {
+        "id": "pipe-1",
+        "type": "pipe",
+        "z": "valve-example-flow",
+        "name": "Flowline",
+        "tag": "Pipe-1",
+        "diameter": 4,
+        "length": 1000,
+        "roughness": 0.0018,
+        "x": 420,
+        "y": 100,
+        "wires": [
+            ["valve-1"]
+        ]
+    },
+    {
+        "id": "valve-1",
+        "type": "valve",
+        "z": "valve-example-flow",
+        "name": "Production Choke",
+        "tag": "FV-101",
+        "size": 4,
+        "cv": 50,
+        "valveType": "control",
+        "initialPosition": 100,
+        "x": 580,
+        "y": 100,
+        "wires": [
+            ["destination-2", "debug-valve-output"]
+        ]
+    },
+    {
+        "id": "destination-2",
+        "type": "destination",
+        "z": "valve-example-flow",
+        "name": "Pipeline",
+        "tag": "Pipeline-1",
+        "backpressure": 100,
+        "type": "pipeline",
+        "x": 750,
+        "y": 100,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "inject-open",
+        "type": "inject",
+        "z": "valve-example-flow",
+        "name": "Open Valve (100%)",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "position",
+        "payload": "100",
+        "payloadType": "num",
+        "x": 360,
+        "y": 180,
+        "wires": [
+            ["valve-1"]
+        ]
+    },
+    {
+        "id": "inject-half",
+        "type": "inject",
+        "z": "valve-example-flow",
+        "name": "Half Open (50%)",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "position",
+        "payload": "50",
+        "payloadType": "num",
+        "x": 350,
+        "y": 220,
+        "wires": [
+            ["valve-1"]
+        ]
+    },
+    {
+        "id": "inject-close",
+        "type": "inject",
+        "z": "valve-example-flow",
+        "name": "Close Valve (0%)",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "position",
+        "payload": "0",
+        "payloadType": "num",
+        "x": 350,
+        "y": 260,
+        "wires": [
+            ["valve-1"]
+        ]
+    },
+    {
+        "id": "debug-valve-output",
+        "type": "debug",
+        "z": "valve-example-flow",
+        "name": "Valve Output",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 760,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "comment-2",
+        "type": "comment",
+        "z": "valve-example-flow",
+        "name": "Well with Valve Control",
+        "info": "This flow demonstrates valve control:\n\n**Flow Path**: Clock → Source → Pipe → Valve → Destination\n\n**Valve Control**: Use the inject nodes to change valve position\n- 100% = Fully open (full flow)\n- 50% = Half open (50% flow)\n- 0% = Closed (no flow)\n\nWatch the node status indicators to see:\n- Pressure drop through pipe\n- Flow restriction through valve\n- Valve position and resulting flow",
+        "x": 160,
+        "y": 40,
+        "wires": []
+    }
+]
