@@ -13,6 +13,8 @@ A Node-RED package for simulating oil and gas process systems. Test PLC/RTU prog
 - **Real-Time Status**: Visual feedback on node states
 - **Simple Physics**: KISS principle - basic models that work
 
+[Read a description of the nodes here.](./nodes.md)
+
 ## Installation
 
 ### Via Node-RED Palette Manager (Recommended)
@@ -25,12 +27,17 @@ A Node-RED package for simulating oil and gas process systems. Test PLC/RTU prog
 
 ### Via npm
 
+** NOT PUBLISHED TO NPM YET! **
+** TO BE COMPLETED SOON **
+
 ```bash
 cd ~/.node-red
 npm install node-red-contrib-process-simulator
 ```
 
 ### Via Git (Development)
+
+** NOTE: ** - The second NPM link command is only required for Linux/Unix style OS. On Windows it works without linking at the user's home folder. 
 
 ```bash
 cd ~/.node-red
@@ -77,91 +84,6 @@ Create your first simulation in 3 steps:
 3. Paste and click Import
 4. Deploy
 
-## Node Reference
-
-### Simulation Clock
-
-Generates periodic tick messages to drive the simulation.
-
-**Configuration:**
-- Rate: 1-10 Hz (updates per second)
-- Enabled: Start automatically on deploy
-
-**Outputs:**
-```javascript
-{
-  topic: "tick",
-  payload: {
-    timestamp: 1698508800000,
-    rate: 1
-  }
-}
-```
-
-**Control Messages:**
-Send to input to control the clock:
-```javascript
-msg.topic = "control";
-msg.payload = "start";  // or "stop" or "toggle"
-```
-
----
-
-### Fluid Source
-
-Generates fluid with defined properties.
-
-**Configuration:**
-- Tag: Unique identifier (e.g., "Well-1")
-- Flow Rate: Production rate in bbl/d
-- Pressure: Wellhead pressure in PSI
-- Temperature: Fluid temperature in °F
-
-**Inputs:**
-- Tick messages from Simulation Clock
-
-**Outputs:**
-```javascript
-{
-  topic: "state",
-  payload: {
-    timestamp: 1698508800000,
-    pressure: 1500,
-    flowRate: 100,
-    temperature: 120,
-    sourceId: "node-id",
-    sourceTag: "Well-1"
-  }
-}
-```
-
----
-
-### Destination
-
-Accepts fluid and tracks total volume received.
-
-**Configuration:**
-- Tag: Unique identifier (e.g., "Pipeline-1")
-- Backpressure: Downstream pressure in PSI
-- Type: Pipeline, Flare, Sales, or Storage
-
-**Inputs:**
-- State messages from upstream components
-
-**Outputs:**
-```javascript
-{
-  topic: "acceptance",
-  payload: {
-    accepted: true,
-    backpressure: 100,
-    totalVolume: 45.5,  // accumulated barrels
-    destinationTag: "Pipeline-1"
-  }
-}
-```
-
 ## Message Flow Architecture
 
 ```
@@ -207,60 +129,30 @@ Then connect the Destination output to a Modbus Write node to send simulated val
 ## Development Roadmap
 
 ### Phase 1: Core Nodes (Current - MVP)
-- ✅ Simulation Clock
-- ✅ Fluid Source
-- ✅ Destination
-- ✅ Basic example flow
+- [X] Simulation Clock
+- [X] Fluid Source
+- [X] Destination
+- [X] Basic example flow
 
 ### Phase 2: Process Components (Completed)
-- ✅ Pipe (with pressure drop)
-- ✅ Valve (with position control)
-- [ ] Vessel (with level accumulation)
-- [ ] Instrumentation nodes (PT, FT, LT)
+- [X] Pipe (with pressure drop)
+- [X] Valve (with position control)
+- [X] Vessel (with level accumulation)
+- [X] Instrumentation nodes (PT, FT, LT)
 
 ### Phase 3: Advanced Features
 - [ ] Multi-phase fluids (oil, water, gas)
-- [ ] More complex physics models
-- [ ] Pump with VFD control
+- [ ] Pipe and vessel "fillage"
+- [ ] Tanks
+- [ ] Basic Liquid Pump
+- [ ] Basic Single Stage Compressor
 - [ ] Additional example flows
 
-### Pipe
-
-Simulates fluid transport with pressure drop.
-
-**Configuration:**
-- Tag: Unique identifier (e.g., "Pipe-1")
-- Diameter: Pipe diameter in inches
-- Length: Pipe length in feet
-- Roughness: Surface roughness coefficient (0.0018 = steel)
-
-**Physics:**
-Uses simplified Darcy-Weisbach equation to calculate pressure drop based on flow rate, pipe geometry, and surface roughness.
-
----
-
-### Valve
-
-Simulates flow control with adjustable position.
-
-**Configuration:**
-- Tag: Unique identifier (e.g., "FV-101")
-- Size: Valve size in inches
-- Cv: Flow coefficient
-- Type: Control (0-100%) or On/Off (binary)
-- Initial Position: Starting position 0-100%
-
-**Control:**
-Send position commands to adjust valve:
-```javascript
-msg.topic = "position";
-msg.payload = 50;  // 50% open
-```
-
-**Status Colors:**
-- Green: >90% open
-- Yellow: 10-90% open
-- Red: <10% open
+### Phase 4 and Beyond
+- [ ] More pumps and vessel types
+- [ ] More complex physics models
+- [ ] 
+- [ ] 
 
 ---
 
@@ -346,7 +238,7 @@ npm link node-red-contrib-process-simulator
 
 ## License
 
-Apache-2.0
+MIT License
 
 ## Support
 
@@ -356,20 +248,4 @@ Apache-2.0
 
 ## Credits
 
-Developed by JPI Solutions for the oil and gas automation community.
-
-## Version History
-
-### 0.2.0 (Current - Phase 2)
-- Added Pipe node with pressure drop calculations
-- Added Valve node with position control
-- Enhanced example flow with valve control
-- Improved documentation
-
-### 0.1.0
-- Initial release (Phase 1 MVP)
-- Simulation Clock node
-- Fluid Source node
-- Destination node
-- Basic example flow
-- KISS principle: Simple physics, proven architecture
+Developed by JPI Solutions for the community.
