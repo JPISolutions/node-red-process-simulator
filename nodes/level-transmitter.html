@@ -1,0 +1,157 @@
+<!-- Level Transmitter Node Configuration -->
+<script type="text/javascript">
+    RED.nodes.registerType('level-transmitter', {
+        category: 'process simulator',
+        color: '#20B2AA',
+        defaults: {
+            name: {value: ""},
+            tag: {value: "", required: true},
+            rangeMin: {value: 0, required: true, validate: RED.validators.number()},
+            rangeMax: {value: 100, required: true, validate: RED.validators.number()},
+            outputScaling: {value: "percent"}
+        },
+        inputs: 1,
+        outputs: 1,
+        icon: "font-awesome/fa-align-justify",
+        label: function() {
+            return this.name || this.tag || "LT";
+        },
+        labelStyle: function() {
+            return this.name ? "node_label_italic" : "";
+        }
+    });
+</script>
+
+<script type="text/html" data-template-name="level-transmitter">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name" placeholder="Name (optional)">
+    </div>
+    <div class="form-row">
+        <label for="node-input-tag"><i class="fa fa-tag"></i> Tag</label>
+        <input type="text" id="node-input-tag" placeholder="LT-301">
+        <span style="margin-left: 10px; color: #666;">Unique identifier</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-rangeMin"><i class="fa fa-arrow-down"></i> Range Min</label>
+        <input type="number" id="node-input-rangeMin" placeholder="0" step="1" min="0" max="100">
+        <span style="margin-left: 10px; color: #666;">% (0-100)</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-rangeMax"><i class="fa fa-arrow-up"></i> Range Max</label>
+        <input type="number" id="node-input-rangeMax" placeholder="100" step="1" min="0" max="100">
+        <span style="margin-left: 10px; color: #666;">% (0-100)</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-outputScaling"><i class="fa fa-sliders"></i> Output Scaling</label>
+        <select id="node-input-outputScaling">
+            <option value="percent">Percent (0-100%)</option>
+            <option value="raw">Raw Value (%)</option>
+        </select>
+    </div>
+</script>
+
+<script type="text/html" data-help-name="level-transmitter">
+    <p>Extracts level readings from vessel state messages and formats them for PLC/SCADA integration.</p>
+    
+    <h3>Configuration</h3>
+    <dl class="message-properties">
+        <dt>Tag</dt>
+        <dd>Unique instrument tag (e.g., "LT-301", "LI-401")</dd>
+        <dt>Range Min</dt>
+        <dd>Minimum level range in % (typically 0)</dd>
+        <dt>Range Max</dt>
+        <dd>Maximum level range in % (typically 100)</dd>
+        <dt>Output Scaling</dt>
+        <dd>
+            <ul>
+                <li><strong>Percent</strong>: Scale to 0-100% (like 4-20mA signal)</li>
+                <li><strong>Raw</strong>: Output actual % value</li>
+            </ul>
+        </dd>
+    </dl>
+
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Must be "state" from vessel component</dd>
+        <dt>payload.level <span class="property-type">number</span></dt>
+        <dd>Level value in % (0-100)</dd>
+        <dt>payload.phase <span class="property-type">string</span></dt>
+        <dd>Phase being measured ("oil", "water", or "gas")</dd>
+    </dl>
+
+    <h3>Outputs</h3>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Set to "measurement"</dd>
+        <dt>payload.tag <span class="property-type">string</span></dt>
+        <dd>Instrument tag</dd>
+        <dt>payload.value <span class="property-type">number</span></dt>
+        <dd>Raw level in %</dd>
+        <dt>payload.scaled <span class="property-type">number</span></dt>
+        <dd>Scaled value (0-100% or raw %)</dd>
+        <dt>payload.unit <span class="property-type">string</span></dt>
+        <dd>"%"</dd>
+        <dt>payload.type <span class="property-type">string</span></dt>
+        <dd>"level"</dd>
+        <dt>payload.phase <span class="property-type">string</span></dt>
+        <dd>Phase being measured</dd>
+        <dt>payload.timestamp <span class="property-type">number</span></dt>
+        <dd>Measurement timestamp</dd>
+    </dl>
+
+    <h3>Details</h3>
+    <p>The Level Transmitter node acts as a virtual level gauge that extracts level values
+    from vessel state messages and formats them for integration with PLCs or SCADA systems.</p>
+    
+    <p><strong>Scaling:</strong></p>
+    <ul>
+        <li>Percent mode: Scaled = ((Value - Min) / (Max - Min)) × 100</li>
+        <li>Values are clamped to 0-100% range</li>
+        <li>Simulates 4-20mA analog signal (0% = 4mA, 100% = 20mA)</li>
+    </ul>
+    
+    <p>The node status shows the current level and scaled value. Status color indicates level:</p>
+    <ul>
+        <li><strong>Green</strong>: Level <60% (normal)</li>
+        <li><strong>Yellow</strong>: Level 60-80% (caution) or out of range</li>
+        <li><strong>Red</strong>: Level >80% (high)</li>
+    </ul>
+
+    <h3>Vessel Integration</h3>
+    <p>Connect to vessel outlets to monitor phase levels:</p>
+    <pre>
+[Vessel] ─┬→ [Gas Out]
+          ├→ [Oil Out] → [LT-301: Oil Level]
+          └→ [Water Out] → [LT-302: Water Level]
+    </pre>
+
+    <h3>Level Control</h3>
+    <p>Use level transmitters for automatic level control:</p>
+    <pre>
+[Vessel Oil Out] → [LT-301] → [PLC Logic] → [Valve Position]
+                                                    ↓
+                                            [Control Valve]
+    </pre>
+
+    <h3>Typical Applications</h3>
+    <ul>
+        <li><strong>Separator level control</strong>: Maintain oil/water interface</li>
+        <li><strong>Tank level monitoring</strong>: Prevent overflow/underflow</li>
+        <li><strong>Dump valve control</strong>: Automatic water drainage</li>
+        <li><strong>High/low alarms</strong>: Safety interlocks</li>
+    </ul>
+
+    <h3>Alarm Setpoints</h3>
+    <p>Common alarm configurations:</p>
+    <ul>
+        <li><strong>LLLL</strong>: 5% (Emergency Low)</li>
+        <li><strong>LL</strong>: 15% (Low Low)</li>
+        <li><strong>L</strong>: 25% (Low)</li>
+        <li><strong>Normal</strong>: 30-70%</li>
+        <li><strong>H</strong>: 75% (High)</li>
+        <li><strong>HH</strong>: 85% (High High)</li>
+        <li><strong>HHHH</strong>: 95% (Emergency High)</li>
+    </ul>
+</script>

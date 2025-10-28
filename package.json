@@ -1,0 +1,49 @@
+{
+  "name": "node-red-contrib-process-simulator",
+  "version": "0.3.0",
+  "description": "Process simulator nodes for oil and gas testing with PLC/RTU programs",
+  "keywords": [
+    "node-red",
+    "process",
+    "simulator",
+    "oil and gas",
+    "plc",
+    "modbus",
+    "scada",
+    "industrial"
+  ],
+  "author": "JPI Solutions",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jpi-solutions/node-red-contrib-process-simulator"
+  },
+  "node-red": {
+    "nodes": {
+      "simulation-clock": "nodes/simulation-clock.js",
+      "fluid-source": "nodes/fluid-source.js",
+      "pipe": "nodes/pipe.js",
+      "valve": "nodes/valve.js",
+      "vessel": "nodes/vessel.js",
+      "destination": "nodes/destination.js",
+      "pressure-transmitter": "nodes/pressure-transmitter.js",
+      "flow-transmitter": "nodes/flow-transmitter.js",
+      "level-transmitter": "nodes/level-transmitter.js"
+    }
+  },
+  "dependencies": {
+    "node-red": "^4.1.1"
+  },
+  "devDependencies": {
+    "chai": "^4.3.0",
+    "eslint": "^8.0.0",
+    "mocha": "^10.0.0"
+  },
+  "scripts": {
+    "test": "mocha test/**/*_spec.js",
+    "lint": "eslint nodes/**/*.js lib/**/*.js"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

@@ -1,0 +1,160 @@
+<!-- Pressure Transmitter Node Configuration -->
+<script type="text/javascript">
+    RED.nodes.registerType('pressure-transmitter', {
+        category: 'process simulator',
+        color: '#87CEFA',
+        defaults: {
+            name: {value: ""},
+            tag: {value: "", required: true},
+            rangeMin: {value: 0, required: true, validate: RED.validators.number()},
+            rangeMax: {value: 2000, required: true, validate: RED.validators.number()},
+            outputScaling: {value: "percent"}
+        },
+        inputs: 1,
+        outputs: 1,
+        icon: "gauge.svg",
+        label: function() {
+            return this.name || this.tag || "PT";
+        },
+        labelStyle: function() {
+            return this.name ? "node_label_italic" : "";
+        }
+    });
+</script>
+
+<script type="text/html" data-template-name="pressure-transmitter">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name" placeholder="Name (optional)">
+    </div>
+    <div class="form-row">
+        <label for="node-input-tag"><i class="fa fa-tag"></i> Tag</label>
+        <input type="text" id="node-input-tag" placeholder="PT-101">
+        <span style="margin-left: 10px; color: #666;">Unique identifier</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-rangeMin"><i class="fa fa-arrow-down"></i> Range Min</label>
+        <input type="number" id="node-input-rangeMin" placeholder="0" step="1">
+        <span style="margin-left: 10px; color: #666;">PSI</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-rangeMax"><i class="fa fa-arrow-up"></i> Range Max</label>
+        <input type="number" id="node-input-rangeMax" placeholder="2000" step="1">
+        <span style="margin-left: 10px; color: #666;">PSI</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-outputScaling"><i class="fa fa-sliders"></i> Output Scaling</label>
+        <select id="node-input-outputScaling">
+            <option value="percent">Percent (0-100%)</option>
+            <option value="raw">Raw Value (PSI)</option>
+        </select>
+    </div>
+</script>
+
+<script type="text/html" data-help-name="pressure-transmitter">
+    <p>Extracts pressure readings from process state messages and formats them for PLC/SCADA integration.</p>
+    
+    <h3>Configuration</h3>
+    <dl class="message-properties">
+        <dt>Tag</dt>
+        <dd>Unique instrument tag (e.g., "PT-101", "PI-201")</dd>
+        <dt>Range Min</dt>
+        <dd>Minimum pressure range in PSI (typically 0)</dd>
+        <dt>Range Max</dt>
+        <dd>Maximum pressure range in PSI (e.g., 2000 for 0-2000 PSI transmitter)</dd>
+        <dt>Output Scaling</dt>
+        <dd>
+            <ul>
+                <li><strong>Percent</strong>: Scale to 0-100% (like 4-20mA signal)</li>
+                <li><strong>Raw</strong>: Output actual PSI value</li>
+            </ul>
+        </dd>
+    </dl>
+
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Must be "state" from process component</dd>
+        <dt>payload.pressure <span class="property-type">number</span></dt>
+        <dd>Pressure value in PSI</dd>
+    </dl>
+
+    <h3>Outputs</h3>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Set to "measurement"</dd>
+        <dt>payload.tag <span class="property-type">string</span></dt>
+        <dd>Instrument tag</dd>
+        <dt>payload.value <span class="property-type">number</span></dt>
+        <dd>Raw pressure in PSI</dd>
+        <dt>payload.scaled <span class="property-type">number</span></dt>
+        <dd>Scaled value (0-100% or raw PSI)</dd>
+        <dt>payload.unit <span class="property-type">string</span></dt>
+        <dd>"PSI"</dd>
+        <dt>payload.type <span class="property-type">string</span></dt>
+        <dd>"pressure"</dd>
+        <dt>payload.timestamp <span class="property-type">number</span></dt>
+        <dd>Measurement timestamp</dd>
+    </dl>
+
+    <h3>Details</h3>
+    <p>The Pressure Transmitter node acts as a virtual instrument that extracts pressure values
+    from process state messages and formats them for integration with PLCs or SCADA systems via
+    Modbus, OPC-UA, or other industrial protocols.</p>
+    
+    <p><strong>Scaling:</strong></p>
+    <ul>
+        <li>Percent mode: Scaled = ((Value - Min) / (Max - Min)) × 100</li>
+        <li>Values are clamped to 0-100% range</li>
+        <li>Simulates 4-20mA analog signal (0% = 4mA, 100% = 20mA)</li>
+    </ul>
+    
+    <p>The node status shows the current pressure reading and scaled value. If the pressure
+    exceeds the configured range, the status turns yellow to indicate out-of-range condition.</p>
+
+    <h3>Integration Example</h3>
+    <pre>
+[Source] → [PT-101] → [Modbus Write]
+                         ↓
+                    [Your PLC]
+    </pre>
+    
+    <h4>Modbus Integration</h4>
+    <p>Connect the output to a Modbus Write node:</p>
+    <pre>
+// In a function node before Modbus Write:
+msg.payload = {
+    value: msg.payload.scaled,  // 0-100%
+    fc: 3,                      // Holding Register
+    unitid: 1,
+    address: 40001,             // Register address
+    quantity: 1
+};
+return msg;
+    </pre>
+
+    <h3>Typical Ranges</h3>
+    <ul>
+        <li><strong>Wellhead pressure</strong>: 0-3000 PSI</li>
+        <li><strong>Separator pressure</strong>: 0-500 PSI</li>
+        <li><strong>Pipeline pressure</strong>: 0-1500 PSI</li>
+        <li><strong>Low pressure</strong>: 0-100 PSI</li>
+    </ul>
+
+    <h3>Example Flow</h3>
+    <pre>
+[Clock] → [Source] → [Pipe] → [PT-101] → [Debug]
+                                  ↓
+                            [Modbus Write]
+    </pre>
+    
+    <h3>Multiple Transmitters</h3>
+    <p>You can tap pressure at multiple points in your process:</p>
+    <pre>
+[Source] ─┬→ [PT-101: Wellhead]
+          │
+          └→ [Pipe] ─┬→ [PT-102: Downstream]
+                     │
+                     └→ [Valve] → [PT-103: Outlet]
+    </pre>
+</script>

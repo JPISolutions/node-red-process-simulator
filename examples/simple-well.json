@@ -1,0 +1,95 @@
+[
+    {
+        "id": "example-flow",
+        "type": "tab",
+        "label": "Simple Well Example",
+        "disabled": false,
+        "info": "Basic process simulation: Clock → Source → Destination\n\nThis example demonstrates the simplest possible flow:\n1. Simulation Clock generates tick messages at 1 Hz\n2. Fluid Source produces 100 bbl/d at 1500 PSI\n3. Destination accepts the fluid and tracks volume\n\nTo use:\n1. Import this flow into Node-RED\n2. Deploy the flow\n3. Watch the node status indicators update\n4. Connect a Debug node to see the messages"
+    },
+    {
+        "id": "sim-clock-1",
+        "type": "simulation-clock",
+        "z": "example-flow",
+        "name": "1 Hz Clock",
+        "rate": 1,
+        "enabled": true,
+        "x": 130,
+        "y": 100,
+        "wires": [
+            ["fluid-source-1"]
+        ]
+    },
+    {
+        "id": "fluid-source-1",
+        "type": "fluid-source",
+        "z": "example-flow",
+        "name": "Well-1",
+        "tag": "Well-1",
+        "flowRate": 100,
+        "pressure": 1500,
+        "temperature": 120,
+        "x": 300,
+        "y": 100,
+        "wires": [
+            ["destination-1", "debug-state"]
+        ]
+    },
+    {
+        "id": "destination-1",
+        "type": "destination",
+        "z": "example-flow",
+        "name": "Pipeline",
+        "tag": "Pipeline-1",
+        "backpressure": 100,
+        "type": "pipeline",
+        "x": 480,
+        "y": 100,
+        "wires": [
+            ["debug-acceptance"]
+        ]
+    },
+    {
+        "id": "debug-state",
+        "type": "debug",
+        "z": "example-flow",
+        "name": "State Messages",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 490,
+        "y": 160,
+        "wires": []
+    },
+    {
+        "id": "debug-acceptance",
+        "type": "debug",
+        "z": "example-flow",
+        "name": "Acceptance Messages",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 670,
+        "y": 100,
+        "wires": []
+    },
+    {
+        "id": "comment-1",
+        "type": "comment",
+        "z": "example-flow",
+        "name": "Simple Well Simulation",
+        "info": "This flow demonstrates the basic process simulator nodes:\n\n**Simulation Clock**: Generates tick messages at 1 Hz\n**Fluid Source**: Produces fluid at 100 bbl/d and 1500 PSI\n**Destination**: Accepts fluid and tracks total volume\n\nThe debug nodes show the messages flowing through the system.",
+        "x": 150,
+        "y": 40,
+        "wires": []
+    }
+]

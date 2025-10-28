@@ -1,0 +1,137 @@
+<!-- Flow Transmitter Node Configuration -->
+<script type="text/javascript">
+    RED.nodes.registerType('flow-transmitter', {
+        category: 'process simulator',
+        color: '#00CED1',
+        defaults: {
+            name: {value: ""},
+            tag: {value: "", required: true},
+            rangeMin: {value: 0, required: true, validate: RED.validators.number()},
+            rangeMax: {value: 500, required: true, validate: RED.validators.number()},
+            outputScaling: {value: "percent"}
+        },
+        inputs: 1,
+        outputs: 1,
+        icon: "arrow-in.svg",
+        label: function() {
+            return this.name || this.tag || "FT";
+        },
+        labelStyle: function() {
+            return this.name ? "node_label_italic" : "";
+        }
+    });
+</script>
+
+<script type="text/html" data-template-name="flow-transmitter">
+    <div class="form-row">
+        <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+        <input type="text" id="node-input-name" placeholder="Name (optional)">
+    </div>
+    <div class="form-row">
+        <label for="node-input-tag"><i class="fa fa-tag"></i> Tag</label>
+        <input type="text" id="node-input-tag" placeholder="FT-201">
+        <span style="margin-left: 10px; color: #666;">Unique identifier</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-rangeMin"><i class="fa fa-arrow-down"></i> Range Min</label>
+        <input type="number" id="node-input-rangeMin" placeholder="0" step="1">
+        <span style="margin-left: 10px; color: #666;">bbl/d</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-rangeMax"><i class="fa fa-arrow-up"></i> Range Max</label>
+        <input type="number" id="node-input-rangeMax" placeholder="500" step="1">
+        <span style="margin-left: 10px; color: #666;">bbl/d</span>
+    </div>
+    <div class="form-row">
+        <label for="node-input-outputScaling"><i class="fa fa-sliders"></i> Output Scaling</label>
+        <select id="node-input-outputScaling">
+            <option value="percent">Percent (0-100%)</option>
+            <option value="raw">Raw Value (bbl/d)</option>
+        </select>
+    </div>
+</script>
+
+<script type="text/html" data-help-name="flow-transmitter">
+    <p>Extracts flow rate readings from process state messages and formats them for PLC/SCADA integration.</p>
+    
+    <h3>Configuration</h3>
+    <dl class="message-properties">
+        <dt>Tag</dt>
+        <dd>Unique instrument tag (e.g., "FT-201", "FI-301")</dd>
+        <dt>Range Min</dt>
+        <dd>Minimum flow range in bbl/d (typically 0)</dd>
+        <dt>Range Max</dt>
+        <dd>Maximum flow range in bbl/d (e.g., 500 for 0-500 bbl/d meter)</dd>
+        <dt>Output Scaling</dt>
+        <dd>
+            <ul>
+                <li><strong>Percent</strong>: Scale to 0-100% (like 4-20mA signal)</li>
+                <li><strong>Raw</strong>: Output actual bbl/d value</li>
+            </ul>
+        </dd>
+    </dl>
+
+    <h3>Inputs</h3>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Must be "state" from process component</dd>
+        <dt>payload.flowRate <span class="property-type">number</span></dt>
+        <dd>Flow rate value in bbl/d</dd>
+    </dl>
+
+    <h3>Outputs</h3>
+    <dl class="message-properties">
+        <dt>topic <span class="property-type">string</span></dt>
+        <dd>Set to "measurement"</dd>
+        <dt>payload.tag <span class="property-type">string</span></dt>
+        <dd>Instrument tag</dd>
+        <dt>payload.value <span class="property-type">number</span></dt>
+        <dd>Raw flow rate in bbl/d</dd>
+        <dt>payload.scaled <span class="property-type">number</span></dt>
+        <dd>Scaled value (0-100% or raw bbl/d)</dd>
+        <dt>payload.unit <span class="property-type">string</span></dt>
+        <dd>"bbl/d"</dd>
+        <dt>payload.type <span class="property-type">string</span></dt>
+        <dd>"flow"</dd>
+        <dt>payload.timestamp <span class="property-type">number</span></dt>
+        <dd>Measurement timestamp</dd>
+    </dl>
+
+    <h3>Details</h3>
+    <p>The Flow Transmitter node acts as a virtual flow meter that extracts flow rate values
+    from process state messages and formats them for integration with PLCs or SCADA systems.</p>
+    
+    <p><strong>Scaling:</strong></p>
+    <ul>
+        <li>Percent mode: Scaled = ((Value - Min) / (Max - Min)) × 100</li>
+        <li>Values are clamped to 0-100% range</li>
+        <li>Simulates 4-20mA analog signal (0% = 4mA, 100% = 20mA)</li>
+    </ul>
+    
+    <p>The node status shows the current flow rate and scaled value. If the flow rate
+    exceeds the configured range, the status turns yellow to indicate out-of-range condition.</p>
+
+    <h3>Typical Ranges</h3>
+    <ul>
+        <li><strong>Well production</strong>: 0-200 bbl/d</li>
+        <li><strong>Separator outlet</strong>: 0-500 bbl/d</li>
+        <li><strong>Pipeline flow</strong>: 0-1000 bbl/d</li>
+        <li><strong>Low flow</strong>: 0-50 bbl/d</li>
+    </ul>
+
+    <h3>Example Flow</h3>
+    <pre>
+[Clock] → [Source] → [FT-201] → [Debug]
+                        ↓
+                  [Modbus Write]
+    </pre>
+    
+    <h3>Flow Measurement Points</h3>
+    <p>Common locations for flow transmitters:</p>
+    <ul>
+        <li><strong>Well test</strong>: Measure individual well production</li>
+        <li><strong>Separator outlets</strong>: Measure oil, water, gas flows</li>
+        <li><strong>Sales lines</strong>: Custody transfer measurement</li>
+        <li><strong>Injection lines</strong>: Water or gas injection rates</li>
+    </ul>
+</script>
